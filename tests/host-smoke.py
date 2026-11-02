@@ -62,6 +62,7 @@ def main():
             "Session Lock smoke: mixed seek/accepted-drag transitions retain input barriers through restoration",
             "Session Lock smoke: autosearch, forced search submission, quick-search show-all, and search-mode restoration verified",
             "Session Lock smoke: cursor scheduling, generated-playlist collisions, search, switching, and restoration verified",
+            "Session Lock smoke: independent playback/playlist scopes and live settings verified",
             "Session Lock smoke: production playback gestures, direct menu actions, queue drops, and browsing verified",
             "Session Lock smoke: protected proxies/sources, refresh, late registration, and host-state restoration verified",
             "Session Lock smoke: playlist locks, parent/viewport input ordering, late/replaced widgets, and restoration verified",

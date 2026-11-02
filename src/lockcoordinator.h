@@ -2,6 +2,7 @@
 #pragma once
 
 #include "recoveryjournal.h"
+#include "lockscope.h"
 
 #include <QObject>
 
@@ -14,6 +15,8 @@ class LockGuard
 public:
     virtual ~LockGuard() = default;
     [[nodiscard]] virtual QString id() const = 0;
+    virtual void setScope(LockScope) { }
+    [[nodiscard]] virtual bool appliesTo(LockScope scope) const { return scope.playback || scope.playlists; }
     virtual bool enter(RecoveryJournal& journal, QString& error) = 0;
     // Idempotently remove ephemeral changes, including partially applied entry.
     // Persistent originals are restored by recover(), NOT by leave().
@@ -40,7 +43,7 @@ public:
 
     bool addGuard(std::unique_ptr<LockGuard> guard);
     bool recover(); // Call only after the host has loaded settings and playlists.
-    bool setLocked(bool locked);
+    bool setLocked(bool locked, LockScope scope = {});
     void failProtection(const QString& error);
     void shutdown();
     [[nodiscard]] State state() const;

@@ -7,6 +7,8 @@
 #include <memory>
 
 class QAction;
+class QDialog;
+class QWidget;
 
 namespace Fooyin {
 class ActionManager;
@@ -22,6 +24,7 @@ class TrackSelectionController;
 
 namespace Fooyin::SessionLock {
 class LockCoordinator;
+class LockSettings;
 inline constexpr auto ToggleActionId = "SessionLock.Toggle";
 // Borrowed host services, never deleted by this plugin. QPointer also handles
 // partial host teardown. Null services are retained as null; each guard must
@@ -50,6 +53,8 @@ public:
     bool initialiseGui(const GuiPluginContext& context);
     [[nodiscard]] const LockServices& services() const;
     [[nodiscard]] LockCoordinator* coordinator() const;
+    [[nodiscard]] LockSettings* settings() const;
+    QDialog* createSettings(QWidget* parent);
 
 private:
     void recoverWhenReady();
@@ -57,6 +62,8 @@ private:
 
     LockServices m_services;
     std::unique_ptr<LockCoordinator> m_coordinator;
+    std::unique_ptr<LockSettings> m_settings;
+    QPointer<QDialog> m_dialog;
     QString m_settingsPath;
     QAction* m_toggle{nullptr};
     bool m_playlistsReady{false};

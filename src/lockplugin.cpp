@@ -9,6 +9,21 @@
 Q_LOGGING_CATEGORY(LOCK_PLUGIN, "fy.sessionlock", QtWarningMsg)
 
 namespace Fooyin::SessionLock {
+namespace {
+class LockSettingsProvider : public PluginSettingsProvider
+{
+public:
+    explicit LockSettingsProvider(LockRuntime* runtime) : m_runtime{runtime} { }
+protected:
+    QDialog* createSettings(QWidget* parent) override
+    {
+        return m_runtime ? m_runtime->createSettings(parent) : nullptr;
+    }
+private:
+    QPointer<LockRuntime> m_runtime;
+};
+}
+
 LockPlugin::LockPlugin()
     : m_runtime{std::make_unique<LockRuntime>()}
 {
@@ -45,5 +60,10 @@ void LockPlugin::shutdown()
     QObject::disconnect(m_quitConnection);
     m_runtime.reset();
     qCDebug(LOCK_PLUGIN) << "Shutdown complete";
+}
+
+std::unique_ptr<PluginSettingsProvider> LockPlugin::settingsProvider() const
+{
+    return std::make_unique<LockSettingsProvider>(m_runtime.get());
 }
 } // namespace Fooyin::SessionLock

@@ -248,6 +248,9 @@ private:
         }
         if(!content) { fail("could not find the host's nested playlist widget"); return; }
         if(!checkPlaylistInputs(content)) return;
+        if(!checkLockScopes(m_widgets, m_core->settingsManager, action, content)) {
+            fail("independent lock scopes failed"); return;
+        }
         if(!checkPlaybackInputs(m_widgets, m_actions, m_player, content)) {
             fail("production playback protection failed"); return;
         }

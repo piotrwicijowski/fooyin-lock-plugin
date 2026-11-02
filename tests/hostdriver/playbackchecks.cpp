@@ -5,8 +5,10 @@
 #include <gui/fywidget.h>
 #include <gui/guiconstants.h>
 #include <gui/widgetprovider.h>
+#include <gui/trackselectioncontroller.h>
 #include <utils/actions/actionmanager.h>
 #include <utils/actions/command.h>
+#include <utils/settings/settingsmanager.h>
 
 #include <QAbstractItemView>
 #include <QApplication>
@@ -205,4 +207,74 @@ bool checkPlaybackInputs(Fooyin::WidgetProvider* provider, Fooyin::ActionManager
        || player->stopAfterQueueItemId() != stopAfter) return false;
     qInfo("Session Lock smoke: production playback gestures, direct menu actions, queue drops, and browsing verified");
     return true;
+}
+
+bool checkLockScopes(Fooyin::WidgetProvider* provider, Fooyin::SettingsManager* settings, QAction* toggle,
+                     QWidget* playlistWidget)
+{
+    using namespace Fooyin;
+    for(const bool playback : {true, false}) {
+        const bool playlists = !playback;
+        settings->set(QStringLiteral("SessionLock/LockPlayback"), playback);
+        settings->set(QStringLiteral("SessionLock/LockPlaylists"), playlists);
+        if(!toggle->isChecked()) { qCritical() << "Scope transition failed:" << playback; return false; }
+        Probe probe;
+        for(const auto& key : {QStringLiteral("Playlist"), QStringLiteral("PlaybackQueue"), QStringLiteral("LibraryTree")}) {
+            std::unique_ptr<FyWidget> owned{key == QStringLiteral("Playlist") ? nullptr : provider->createWidget(key)};
+            auto* root = owned ? owned.get() : qobject_cast<FyWidget*>(playlistWidget);
+            if(!root) { qCritical() << "Scope widget unavailable:" << key; return false; }
+            const bool playlist = root->inherits("Fooyin::PlaylistWidget");
+            const bool library = root->inherits("Fooyin::LibraryTreeWidget");
+            if(playlist || library) {
+                root->loadLayoutData({{QStringLiteral("DoubleClickAction"), int(TrackAction::Play)},
+                                      {QStringLiteral("MiddleClickAction"), int(TrackAction::AddToQueue)},
+                                      {QStringLiteral("SendPlayback"), false},
+                                      {QStringLiteral("StartPlaybackOnSend"), false}});
+            }
+            auto* view = root->findChild<QAbstractItemView*>();
+            if(!view) return false;
+            QKeyEvent enter{QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier};
+            if(probe.reaches(root, enter) == playback) { qCritical() << "Scope Enter:" << key << playback; return false; }
+            QMouseEvent play{QEvent::MouseButtonDblClick, QPointF{2, 2}, QPointF{2, 2},
+                             Qt::LeftButton, Qt::LeftButton, Qt::NoModifier};
+            if(probe.reaches(view->viewport(), play) == playback) { qCritical() << "Scope double-click:" << key << playback; return false; }
+            if(playlist || library) {
+                QMouseEvent queue{QEvent::MouseButtonRelease, QPointF{2, 2}, QPointF{2, 2},
+                                  Qt::MiddleButton, Qt::NoButton, Qt::NoModifier};
+                if(probe.reaches(view->viewport(), queue) == playlists) { qCritical() << "Scope middle-click:" << key << playback; return false; }
+            }
+            // Verify the anonymous direct playback actions independently of the
+            // registered Play command, including a host refresh while locked.
+            QContextMenuEvent menu{QContextMenuEvent::Mouse, {2, 2}, {2, 2}};
+            if(!probe.reaches(root, menu)) return false;
+            int playbackActions = 0;
+            for(auto* action : root->findChildren<QAction*>(QString{}, Qt::FindDirectChildrenOnly)) {
+                const auto* context = root->metaObject()->className();
+                if(action->text() == QCoreApplication::translate(context, "&Play")
+                   || action->text() == QCoreApplication::translate(context, "&Play now")
+                   || action->text() == QCoreApplication::translate(context, "&Stop after this")) {
+                    ++playbackActions;
+                    action->setEnabled(true);
+                    if(action->isEnabled() == playback) { qCritical() << "Scope direct action:" << key << action->text() << playback; return false; }
+                }
+            }
+            if(!playbackActions) { qCritical() << "Scope direct actions missing:" << key; return false; }
+        }
+        std::unique_ptr<FyWidget> seekbar{provider->createWidget(QStringLiteral("SeekBar"))};
+        if(!seekbar) return false;
+        QWidget* slider = nullptr;
+        for(auto* child : seekbar->findChildren<QWidget*>()) {
+            if(child->inherits("Fooyin::TrackSlider")) { slider = child; break; }
+        }
+        if(!slider) return false;
+        QKeyEvent seek{QEvent::KeyPress, Qt::Key_Right, Qt::NoModifier};
+        if(probe.reaches(slider, seek) == playback) { qCritical() << "Scope seek:" << playback; return false; }
+        QMouseEvent repeat{QEvent::MouseButtonRelease, QPointF{2, 2}, QPointF{2, 2},
+                           Qt::MiddleButton, Qt::NoButton, Qt::ControlModifier};
+        if(probe.reaches(slider, repeat) == playback) { qCritical() << "Scope repeat:" << playback; return false; }
+    }
+    settings->set(QStringLiteral("SessionLock/LockPlayback"), true);
+    settings->set(QStringLiteral("SessionLock/LockPlaylists"), true);
+    qInfo("Session Lock smoke: independent playback/playlist scopes and live settings verified");
+    return toggle->isChecked();
 }

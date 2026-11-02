@@ -47,6 +47,11 @@ target_link_libraries(lock_browsing_test PRIVATE LockRuntime Qt6::Test)
 add_test(NAME lock.browsing COMMAND lock_browsing_test)
 set_tests_properties(lock.browsing PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
 
+add_executable(lock_scope_test lockscopetest.cpp)
+target_link_libraries(lock_scope_test PRIVATE LockRuntime Qt6::Test)
+add_test(NAME lock.scopes COMMAND lock_scope_test)
+set_tests_properties(lock.scopes PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
+
 # A separate, opt-in driver closes the real host via QApplication::quit().
 # It is never part of the installed production plugin.
 add_subdirectory(hostdriver)

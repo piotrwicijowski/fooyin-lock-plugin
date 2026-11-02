@@ -162,25 +162,28 @@ bool BrowsingGuard::persistCursor(bool value, QString& error)
 bool BrowsingGuard::enter(RecoveryJournal& journal, QString& error)
 {
     if(m_journal) return true;
-    if(!qApp || !m_settings || m_settings->value(CursorKey).typeId() != QMetaType::Bool) {
+    if(!qApp || (m_scope.playback && (!m_settings || m_settings->value(CursorKey).typeId() != QMetaType::Bool))) {
         error = QStringLiteral("Browsing settings/application are unavailable");
         return false;
     }
-    const auto original = m_settings->value(CursorKey);
-    if(!journal.remember({id(), QStringLiteral("setting"), CursorKey, original, false}, error)) return false;
     m_journal = &journal;
-    const auto enforceCursor = [this]() {
-        if(!m_journal || m_updating) return;
-        const QScopedValueRollback updating{m_updating, true};
-        QString detail;
-        if(!persistCursor(false, detail)) Q_EMIT protectionFailed(detail);
-    };
-    // The host registers a typed enum setting, which publishes settingChangedBool,
-    // not settingChangedVariant. Keep the string adapter for public-API fixtures
-    // and hosts registering the same persistent key without the enum alias.
-    m_settings->subscribe<Settings::Gui::PlaybackFollowsCursor>(this, enforceCursor);
-    m_settings->subscribe(CursorKey, this, enforceCursor);
-    if(!persistCursor(false, error)) return false;
+    if(m_scope.playback) {
+        const auto original = m_settings->value(CursorKey);
+        if(!journal.remember({id(), QStringLiteral("setting"), CursorKey, original, false}, error)) return false;
+        const auto enforceCursor = [this]() {
+            if(!m_journal || m_updating) return;
+            const QScopedValueRollback updating{m_updating, true};
+            QString detail;
+            if(!persistCursor(false, detail)) Q_EMIT protectionFailed(detail);
+        };
+        // The host registers a typed enum setting, which publishes settingChangedBool,
+        // not settingChangedVariant. Keep the string adapter for public-API fixtures
+        // and hosts registering the same persistent key without the enum alias.
+        m_settings->subscribe<Settings::Gui::PlaybackFollowsCursor>(this, enforceCursor);
+        m_settings->subscribe(CursorKey, this, enforceCursor);
+        if(!persistCursor(false, error)) return false;
+    }
+    if(!m_scope.playlists) return true;
     if(!protectQuickSearch(error)) return false;
     // Do not clear PlayerController's generic scheduled-track slot. A request
     // submitted before entry remains part of the host's existing playback plan.
@@ -289,7 +292,7 @@ bool BrowsingGuard::protectQuickSearch(QString& error)
 
 void BrowsingGuard::enforceWidgets()
 {
-    if(!m_journal || m_updating) return;
+    if(!m_journal || m_updating || !m_scope.playlists) return;
     const QScopedValueRollback updating{m_updating, true};
     QString error;
     for(auto* candidate : QApplication::allWidgets()) {

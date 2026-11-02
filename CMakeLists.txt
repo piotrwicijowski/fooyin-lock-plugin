@@ -30,6 +30,10 @@ add_library(LockRuntime STATIC
     src/lockruntime.cpp src/lockruntime.h
     src/lockcoordinator.cpp src/lockcoordinator.h
     src/recoveryjournal.cpp src/recoveryjournal.h)
+target_sources(LockRuntime PRIVATE
+    src/lockscope.h
+    src/locksettings.cpp src/locksettings.h
+    src/locksettingsdialog.cpp src/locksettingsdialog.h)
 set_target_properties(LockRuntime PROPERTIES
     POSITION_INDEPENDENT_CODE ON
     CXX_VISIBILITY_PRESET hidden

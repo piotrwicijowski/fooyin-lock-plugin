@@ -8,6 +8,7 @@ namespace Fooyin::SessionLock {
 class SeekGuard : public LockGuard
 {
 public:
+    bool appliesTo(LockScope scope) const override { return scope.playback; }
     SeekGuard();
     ~SeekGuard() override;
     QString id() const override;

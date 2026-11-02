@@ -48,7 +48,7 @@ bool LockCoordinator::recover()
     return success;
 }
 
-bool LockCoordinator::setLocked(bool locked)
+bool LockCoordinator::setLocked(bool locked, LockScope scope)
 {
     if(m_busy || m_state == State::Shutdown) {
         return false;
@@ -67,6 +67,8 @@ bool LockCoordinator::setLocked(bool locked)
     QString error;
     if(locked) {
         for(const auto& guard : m_guards) {
+            if(!guard->appliesTo(scope)) continue;
+            guard->setScope(scope);
             // Include the failing guard: entry can fail after partial changes.
             m_applied.push_back(guard.get());
             const bool entered = guard->enter(m_journal, error);

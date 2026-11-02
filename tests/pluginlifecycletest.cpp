@@ -7,6 +7,7 @@
 #include <core/plugins/plugin.h>
 #include <core/coresettings.h>
 #include <gui/plugins/guiplugin.h>
+#include <gui/plugins/pluginconfigguiplugin.h>
 #include <gui/guiconstants.h>
 #include <utils/actions/actionmanager.h>
 #include <utils/actions/command.h>
@@ -129,6 +130,28 @@ private Q_SLOTS:
         gui->initialise(guiContext());
         QVERIFY(loader.unload());
         QCOMPARE(messages.size(), 3);
+    }
+
+    void settingsDialogIsDestroyedOnUnload()
+    {
+        QPluginLoader loader{pluginPath};
+        loader.setLoadHints({});
+        auto* root = loader.instance();
+        QVERIFY2(root, qPrintable(loader.errorString()));
+        auto* config = qobject_cast<PluginConfigGuiPlugin*>(root);
+        QVERIFY(config);
+        auto provider = config->settingsProvider(); // Providers may precede core initialisation.
+        qobject_cast<CorePlugin*>(root)->initialise(coreContext());
+        qobject_cast<GuiPlugin*>(root)->initialise(guiContext());
+        provider->showSettings(nullptr);
+        QPointer<QDialog> dialog;
+        for(auto* widget : QApplication::topLevelWidgets()) {
+            if(widget->objectName() == QStringLiteral("SessionLock.Settings")) dialog = qobject_cast<QDialog*>(widget);
+        }
+        QVERIFY(dialog);
+        provider.reset();
+        QVERIFY(loader.unload());
+        QVERIFY(dialog.isNull());
     }
 
     void borrowedServicesAndCallbackLifetime()

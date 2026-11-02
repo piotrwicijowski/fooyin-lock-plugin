@@ -22,6 +22,7 @@ public:
                            QString layoutsPath = {});
     ~BrowsingGuard() override;
     QString id() const override;
+    void setScope(LockScope scope) override { m_scope = scope; }
     bool enter(RecoveryJournal& journal, QString& error) override;
     bool leave(QString& error) override;
     bool recover(const RecoveryRecord& record, QString& error) override;
@@ -42,6 +43,7 @@ private:
     static void setWidgetValue(FyWidget* widget, const QVariant& value);
 
     QPointer<SettingsManager> m_settings;
+    LockScope m_scope;
     QPointer<LayoutProvider> m_layouts;
     QString m_settingsPath;
     QString m_layoutsPath;

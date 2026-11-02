@@ -22,15 +22,20 @@ enum class Scope { None, All, Editing };
 constexpr auto RepeatEnableId = "Playback.ABRepeat.Enable";
 constexpr auto RepeatClearId = "Playback.ABRepeat.Clear";
 
-Scope scope(const QString& name)
+Scope scope(const QString& name, LockScope locks)
 {
     using namespace Constants::Actions;
-    static constexpr std::array protectedIds{
+    static constexpr std::array playbackIds{
         Stop, Play, Pause, PlayPause, Next, Previous, RandomTrack, RandomAlbum, PreviousAlbum, NextAlbum,
         PlaybackDefault, RepeatTrack, RepeatAlbum, RepeatPlaylist, ShuffleTracks, ShuffleAlbums, Random,
         StopAfterCurrent, StopAfterCurrentReset, PlaybackFollowsCursor,
         SeekForwardSmall, SeekForwardLarge, SeekBackwardSmall, SeekBackwardLarge,
-        "Playback.ABRepeat.SetStart", "Playback.ABRepeat.SetEnd", RepeatEnableId, RepeatClearId,
+        "Playback.ABRepeat.SetStart", "Playback.ABRepeat.SetEnd", RepeatEnableId, RepeatClearId};
+    if(std::ranges::any_of(playbackIds, [&name](const char* id) { return name == QLatin1StringView{id}; })) {
+        return locks.playback ? Scope::All : Scope::None;
+    }
+    if(!locks.playlists) return Scope::None;
+    static constexpr std::array protectedIds{
         AddFiles, AddFolders, AddStreamUrl, NewPlaylist, NewAutoPlaylist, EditAutoPlaylist, RemovePlaylist,
         LoadPlaylist, ClearPlaylist, LockPlaylist, AddToCurrent, AddToActive, AddToPlaylist, SendToCurrent,
         SendToNew, AddToQueue, QueueNext, SendToQueue, RemoveFromQueue,
@@ -228,7 +233,7 @@ void ActionGuard::refresh()
         contexts.insert(ids.begin(), ids.end());
     }
     for(auto* command : commands) {
-        const auto protection = scope(command->id().name());
+        const auto protection = scope(command->id().name(), m_scope);
         if(protection == Scope::None) {
             continue;
         }
@@ -265,10 +270,8 @@ void ActionGuard::protectDirectActions(QWidget* widget)
     if(auto* menu = qobject_cast<QMenu*>(widget)) protectRepeatMenu(menu);
     if(!m_actions || (!widget->inherits("Fooyin::PlaylistWidget") && !widget->inherits("Fooyin::QueueViewer")
                       && !widget->inherits("Fooyin::LibraryTreeWidget"))) return;
-    // Audited 0.13.1 ownership invariant: the only unregistered actions owned
-    // directly by these roots are playback/content/queue mutations. Display and
-    // configuration actions belong to their menus; copy/search/select-all are
-    // registered. Never identify commands by translated text or child order.
+    // These roots own unregistered playback/content/queue mutations. Display and
+    // configuration actions belong to menus; copy/search/select-all are registered.
     std::set<Id> contexts{Constants::Context::Global, Constants::Context::TrackSelection};
     for(auto* context : widget->findChildren<WidgetContext*>(QString{}, Qt::FindDirectChildrenOnly)) {
         const auto ids = context->context();
@@ -280,13 +283,21 @@ void ActionGuard::protectDirectActions(QWidget* widget)
         for(const auto& context : contexts) registered.insert(command->actionForContext(context));
     }
     for(auto* action : widget->findChildren<QAction*>(QString{}, Qt::FindDirectChildrenOnly)) {
-        if(!registered.contains(action)) suppress(action);
+        if(registered.contains(action)) continue;
+        // The SDK exposes no IDs for these direct playback actions. Match exact
+        // host translation keys within the audited owner, never menu positions
+        // or English-only labels. All remaining direct mutations edit content.
+        const auto* context = widget->metaObject()->className();
+        const bool playback = action->text() == QCoreApplication::translate(context, "&Play")
+            || action->text() == QCoreApplication::translate(context, "&Play now")
+            || action->text() == QCoreApplication::translate(context, "&Stop after this");
+        if(playback ? m_scope.playback : m_scope.playlists) suppress(action);
     }
 }
 
 void ActionGuard::protectRepeatMenu(QMenu* menu)
 {
-    if(!m_actions) return;
+    if(!m_actions || !m_scope.playback) return;
     // ABRepeatControls' Set A/B here proxies only copy command presentation;
     // they have no source action and call the player directly. Identify their
     // shared, mutation-only submenu by its linked Enable/Clear proxies instead

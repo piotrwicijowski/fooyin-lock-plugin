@@ -27,6 +27,7 @@ public:
     ~ActionGuard() override;
 
     [[nodiscard]] QString id() const override;
+    void setScope(LockScope scope) override { m_scope = scope; }
     bool enter(RecoveryJournal& journal, QString& error) override;
     bool leave(QString& error) override;
     bool prepareRecovery(QString&) override { return true; }
@@ -50,6 +51,7 @@ private:
     static void restore(const Restriction& restriction);
 
     QPointer<ActionManager> m_actions;
+    LockScope m_scope;
     WidgetInputFilter m_directInput;
     std::map<QAction*, Restriction> m_restrictions;
     std::vector<QPointer<Command>> m_commands;

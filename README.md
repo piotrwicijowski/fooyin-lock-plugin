@@ -32,9 +32,18 @@ For installation from source, see the [build and installation guide](docs/BUILDI
 You can assign a keyboard shortcut to **Session Lock** in fooyin's shortcut
 settings. The session starts unlocked on fooyin start.
 
+To choose what is protected, open **Settings → Plugins**, select **Session Lock**,
+and open its settings dialog:
+
+- **Lock playback** — protect play/pause, stop, track changes, seeking, playback
+  order, and A–B looping.
+- **Lock playlists** — protect playlist editing and queue management.
+
+By default, both options are enabled and the settings are persisted.
+
 ## Features
 
-| While locked | What happens |
+| While locked (with the corresponding option enabled) | What happens |
 |---|---|
 | Playback controls | Play, pause, stop, next/previous track, and playback-order changes are blocked through supported fooyin controls and shortcuts |
 | Seeking | Jumping to another position in a track is blocked in Seekbar, Wavebar, and full-track Spectrogram |

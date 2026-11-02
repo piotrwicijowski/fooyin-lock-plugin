@@ -16,6 +16,7 @@ class PlaylistGuard : public QObject, public LockGuard
 {
     Q_OBJECT
 public:
+    bool appliesTo(LockScope scope) const override { return scope.playlists; }
     PlaylistGuard(PlaylistHandler* playlists, std::weak_ptr<DbConnectionPool> pool);
     ~PlaylistGuard() override;
     QString id() const override;
