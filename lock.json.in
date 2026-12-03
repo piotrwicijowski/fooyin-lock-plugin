@@ -3,7 +3,7 @@
     "Version": "@PROJECT_VERSION@",
     "Author": "fooyin-lock-plugin",
     "Category": "Playback",
-    "Description": "Session Lock scaffold; interaction protection is under development",
+    "Description": "Protect playback, playlists, and the queue from accidental changes while browsing.",
     "License": "GPL-3.0-or-later",
-    "Url": ""
+    "Url": "https://github.com/piotrwicijowski/fooyin-lock-plugin"
 }

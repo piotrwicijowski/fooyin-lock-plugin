@@ -69,6 +69,8 @@ class DistributionPackagingTest(unittest.TestCase):
         self.root = Path(self.temporary.name)
         (self.root / "CMakeLists.txt").write_text("project(FooyinLock VERSION 0.1.0)\n")
         (self.root / "README.md").write_text("Session Lock documentation\n")
+        (self.root / "CHANGELOG.md").write_text("Release notes\n")
+        (self.root / "LICENSE").write_text("Plugin license\n")
         self.build = self.root / "build"
         self.build.mkdir()
         self.args = argparse.Namespace(
@@ -146,10 +148,13 @@ class DistributionPackagingTest(unittest.TestCase):
                     self.assertEqual(set(zipped.namelist()), {
                         "linux-x64/fyplugin_lock.so", "README.md", "INSTALL.txt",
                         "build-metadata.json", "dependencies.txt", "elf-dynamic.txt",
+                        "CHANGELOG.md", "LICENSE",
                     })
                     self.assertIsNone(zipped.testzip())
                     self.assertEqual(zipped.read("linux-x64/fyplugin_lock.so"), b"test plugin")
                     self.assertEqual(json.loads(zipped.read("build-metadata.json")), metadata)
+                    self.assertEqual(zipped.read("LICENSE"), b"Plugin license\n")
+                    self.assertEqual(zipped.read("CHANGELOG.md"), b"Release notes\n")
                     notes = zipped.read("INSTALL.txt").decode()
                 self.assertIn(f"Built for {os_release['PRETTY_NAME']} x86-64", notes)
                 self.assertIn("Settings > Plugins > Install", notes)

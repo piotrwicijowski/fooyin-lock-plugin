@@ -138,7 +138,8 @@ def package(args):
         bundle = temporary / "bundle"
         (bundle / "linux-x64").mkdir(parents=True)
         shutil.copy2(plugin, bundle / "linux-x64/fyplugin_lock.so")
-        shutil.copy2(source / "README.md", bundle / "README.md")
+        for name in ("README.md", "CHANGELOG.md", "LICENSE"):
+            shutil.copy2(source / name, bundle / name)
         (bundle / "build-metadata.json").write_text(metadata_text)
         (bundle / "dependencies.txt").write_text(dependencies + "\n")
         (bundle / "elf-dynamic.txt").write_text(dynamic + "\n")
@@ -160,7 +161,9 @@ def package(args):
             "For manual installation, extract the ZIP and copy linux-x64/fyplugin_lock.so\n"
             "to <fooyin-prefix>/lib/fooyin/plugins/ with fooyin closed. Alternatively, set\n"
             "FOOYIN_PLUGIN_PATH to the extracted linux-x64 directory when launching fooyin.\n\n"
-            "See README.md for the current protection scope, limitations, and license.\n"
+            "See README.md for protection scope and limitations, CHANGELOG.md for release notes,\n"
+            "and LICENSE for the GPL terms. The matching source archive is available at:\n"
+            f"https://github.com/piotrwicijowski/fooyin-lock-plugin/releases/tag/{tag}\n"
         )
         with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zipped:
             for path in sorted(bundle.rglob("*")):

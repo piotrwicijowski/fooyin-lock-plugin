@@ -5,9 +5,17 @@
 #include <gui/plugins/guiplugincontext.h>
 
 namespace Fooyin::SessionLock::Tests {
-inline CorePluginContext coreContext()
+template<typename Context = CorePluginContext>
+inline Context coreContext()
 {
-    return {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, {}, {}, nullptr, {}};
+    // fooyin 0.15.1 adds a script context after the database pool.
+    if constexpr(requires { &Context::scriptContext; }) {
+        return {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+                {}, {}, nullptr, {}, {}, nullptr};
+    }
+    else {
+        return {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, {}, {}, nullptr, {}, {}};
+    }
 }
 
 inline GuiPluginContext guiContext()

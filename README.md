@@ -75,3 +75,10 @@ application log. A new lock can only start after recovery succeeds.
 
 - [Building and installing](docs/BUILDING.md) — requirements, source builds, installation paths, and testing.
 - [Compatibility and known limitations](docs/compatibility.md) — tested fooyin setups and protection boundaries.
+- [Changelog](CHANGELOG.md) — what's new in each release.
+
+## License
+
+Session Lock is licensed under [GPL-3.0-or-later](LICENSE). The matching source
+archive is available alongside each release's binary ZIPs on the
+[GitHub releases page](https://github.com/piotrwicijowski/fooyin-lock-plugin/releases).
